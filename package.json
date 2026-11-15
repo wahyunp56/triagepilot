@@ -1,0 +1,22 @@
+{
+  "dependencies": {
+    "@forge/api": "^8.5.0",
+    "@forge/bridge": "^7.3.0",
+    "@forge/resolver": "^2.0.2",
+    "@forge/ui": "^1.11.4"
+  },
+  "description": "TriagePilot — an AI-agent-powered backlog triage copilot for Jira (Atlassian Codegeist 2026 entry)",
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "name": "triagepilot",
+  "private": true,
+  "scripts": {
+    "lint": "XDG_CONFIG_HOME=../.forge-config DO_NOT_TRACK=1 ../.forge-tools/node_modules/.bin/forge lint --non-interactive",
+    "test": "node --test test/*.test.js",
+    "check": "node scripts/check-manifest.mjs"
+  },
+  "version": "1.0.0"
+}

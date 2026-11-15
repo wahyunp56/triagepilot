@@ -1,0 +1,188 @@
+# TriagePilot — Forge app manifest
+# Codegeist 2026 entry (category: Apps for Software Teams).
+#
+# App ID is a placeholder: run `forge register` once (creates the real app
+# and replaces the id below), then `forge deploy` + `forge install`.
+# Everything else in this file is final.
+
+modules:
+  # --- Jira UI ---------------------------------------------------------------
+  jira:issuePanel:
+    - key: triagepilot-issue-panel
+      resource: issue-panel
+      resolver:
+        function: resolver
+      render: native
+      title: TriagePilot
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:projectPage:
+    - key: triagepilot-project-page
+      resource: project-page
+      resolver:
+        function: resolver
+      render: native
+      title: Triage Board
+
+  # --- Rovo agent (Best Agents bonus) ----------------------------------------
+  rovo:agent:
+    - key: triagepilot-agent
+      name: TriagePilot Agent
+      description: A backlog triage copilot for Jira. Scores sprint readiness, finds duplicates, flags stale issues, and checks assignee workload.
+      icon: resource:agent-resources;icons/triagepilot-icon.svg
+      prompt: resource:agent-resources;prompts/agent-prompt.txt
+      conversationStarters:
+        - Which issues are ready for sprint planning?
+        - Find duplicates in this project
+        - What is stale in the backlog?
+        - How loaded is the assignee of this issue?
+      actions:
+        - get-issue-readiness
+        - find-duplicates
+        - list-stale-issues
+        - apply-triage-label
+      skills:
+        - sprint-readiness
+      followUpPrompt: |
+        Suggest one concrete next step the user can take on this triage result,
+        phrased as a short question (for example, offering to label the ready
+        issues or to list the stale ones for review).
+
+  # --- Reusable triage skill (Best Agents bonus) -----------------------------
+  rovo:skill:
+    - key: sprint-readiness
+      source:
+        dir: skills/sprint-readiness
+      dependencies:
+        tools:
+          - get-issue-readiness
+          - find-duplicates
+          - list-stale-issues
+
+  # --- MCP server (Best Atlassian MCP bonus) ---------------------------------
+  # Exposes the same four actions as tools, so any MCP-compatible agent
+  # (Rovo Studio, Claude, Codex, ...) can triage Jira from outside.
+  # External exposure is off by default: a site/org admin enables it per
+  # installation (Apps > Sites > Connected apps). Endpoint once enabled:
+  # https://mcp.atlassian.com/forge/<appId>
+  rovo:mcp:
+    - key: triagepilot-mcp
+      name: TriagePilot MCP
+      tools:
+        - get-issue-readiness
+        - find-duplicates
+        - list-stale-issues
+        - apply-triage-label
+
+  # --- Actions (shared by the Rovo agent and the MCP server) -----------------
+  action:
+    - key: get-issue-readiness
+      name: Get issue readiness
+      function: get-issue-readiness-fn
+      actionVerb: GET
+      description: |
+        Score one Jira issue for sprint readiness (0-100) with an explainable
+        factor breakdown: description, acceptance criteria, assignee,
+        estimate, priority, labels, blockers, recent activity, context links.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: "The Jira issue key, e.g. PROJ-123"
+    - key: find-duplicates
+      name: Find duplicates
+      function: find-duplicates-fn
+      actionVerb: GET
+      description: |
+        Find likely duplicate issues in the same project by title and
+        description similarity. Returns up to 5 matches with a similarity
+        score and a reason.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: "The Jira issue key to compare against, e.g. PROJ-123"
+        threshold:
+          title: Similarity threshold
+          type: number
+          required: false
+          description: "Minimum similarity 0.1-1.0 to report (default 0.45)"
+    - key: list-stale-issues
+      name: List stale issues
+      function: list-stale-issues-fn
+      actionVerb: GET
+      description: |
+        List open issues in a project that nobody has touched for a given
+        number of days, most-stale first, with a severity (watch / stale /
+        abandoned).
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: "The Jira project key, e.g. PROJ"
+        staleAfterDays:
+          title: Stale after (days)
+          type: number
+          required: false
+          description: "Untouched-for threshold in days, 7-365 (default 30)"
+    - key: apply-triage-label
+      name: Apply triage label
+      function: apply-triage-label-fn
+      actionVerb: UPDATE
+      description: |
+        Mark an issue triage-ready: adds the label (default `triage-ready`)
+        and posts a comment with the readiness score and top gaps. Only use
+        when the user explicitly asks to mark/label an issue.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: "The Jira issue key, e.g. PROJ-123"
+        label:
+          title: Label
+          type: string
+          required: false
+          description: "Label to add (lowercase letters, digits, hyphens; default triage-ready)"
+
+  # --- Backend functions ------------------------------------------------------
+  function:
+    - key: resolver
+      handler: src/index.handler
+    - key: get-issue-readiness-fn
+      handler: src/index.getIssueReadiness
+    - key: find-duplicates-fn
+      handler: src/index.findDuplicates
+    - key: list-stale-issues-fn
+      handler: src/index.listStaleIssues
+    - key: apply-triage-label-fn
+      handler: src/index.applyTriageLabel
+
+resources:
+  - key: issue-panel
+    path: src/frontend/issue-panel.jsx
+  - key: project-page
+    path: src/frontend/project-page.jsx
+  - key: agent-resources
+    path: resources/agent
+
+permissions:
+  scopes:
+    # Read + write Jira issues (scores, search, labels, comments).
+    - read:jira-work
+    - write:jira-work
+    # Teamwork Graph curated queries (assignee workload). These scopes need
+    # an org admin's grant at install; when they are not granted the graph
+    # calls return empty data and the app degrades to Jira-only gracefully.
+    - read:graph:issue:jira
+    - read:graph:user:atlassian
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  # Placeholder — `forge register` replaces this with the real app id.
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
