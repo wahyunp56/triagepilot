@@ -12,6 +12,7 @@ modules:
       resource: issue-panel
       resolver:
         function: resolver
+      render: native
       title: TriagePilot
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   jira:projectPage:
@@ -19,6 +20,7 @@ modules:
       resource: project-page
       resolver:
         function: resolver
+      render: native
       title: Triage Board
 
   # --- Rovo agent (Best Agents bonus) ----------------------------------------
@@ -162,20 +164,16 @@ modules:
 
 resources:
   - key: issue-panel
-    path: src/frontend/issue-panel.jsx
+    path: src/frontend/issue-panel/index.jsx
   - key: project-page
-    path: src/frontend/project-page.jsx
+    path: src/frontend/project-page/index.jsx
   - key: agent-resources
     path: resources/agent
 
 permissions:
   scopes:
-    # Read + write Jira issues (scores, search, labels, comments).
     - read:jira-work
     - write:jira-work
-    # Teamwork Graph curated queries (assignee workload). These scopes need
-    # an org admin's grant at install; when they are not granted the graph
-    # calls return empty data and the app degrades to Jira-only gracefully.
     - read:graph:issue:jira
     - read:graph:user:atlassian
 
