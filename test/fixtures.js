@@ -1,7 +1,8 @@
 // Shared fixtures for TriagePilot tests — realistic Jira REST API v3 shapes.
-// Dates are relative to the fixed NOW used in tests (2026-11-15T12:00:00Z).
+// Dates are relative to NOW (real clock — handlers score against new Date(),
+// so a fixed NOW would rot as calendar time passes).
 
-const NOW = new Date('2026-11-15T12:00:00.000Z');
+const NOW = new Date();
 const daysAgo = (n) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
 
 function issue(key, fields) {
