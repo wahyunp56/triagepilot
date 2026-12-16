@@ -12,7 +12,6 @@ modules:
       resource: issue-panel
       resolver:
         function: resolver
-      render: native
       title: TriagePilot
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   jira:projectPage:
@@ -20,7 +19,6 @@ modules:
       resource: project-page
       resolver:
         function: resolver
-      render: native
       title: Triage Board
 
   # --- Rovo agent (Best Agents bonus) ----------------------------------------

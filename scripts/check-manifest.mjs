@@ -47,7 +47,8 @@ ok(`all module function/resource references resolve (${functionKeys.size} functi
 // --- function handlers must be "<file>.<export>" with the file present -----
 for (const [key, fn] of functions) {
   const [file, exportName] = fn.handler.split('.');
-  const filePath = join(root, `${file}.js`);
+  // Forge handlers are relative to src/ (index.handler -> src/index.js).
+  const filePath = join(root, 'src', `${file}.js`);
   if (!existsSync(filePath)) {
     fail(`function ${key}: handler file ${file}.js missing`);
     continue;

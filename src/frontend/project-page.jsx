@@ -1,38 +1,71 @@
-// TriagePilot — Jira project page ("Triage Board", UI Kit, render: native).
+// TriagePilot — Jira project page ("Triage Board", UI Kit 2, @forge/react).
 //
 // Backlog health for the whole project: readiness distribution, the issues
 // actually ready for sprint planning, the near-misses with their single
 // biggest gap, stale issues, and duplicate clusters. Data comes from the
 // `getProjectTriage` resolver in src/index.js via `invoke` from @forge/bridge.
 
-import { render, useProductContext, useState, useEffect } from '@forge/ui';
-import { invoke } from '@forge/bridge';
-import {
-  ProjectPage,
-  Fragment,
+import React, { useState, useEffect, useCallback } from 'react';
+import ForgeReconciler, {
+  useProductContext,
   Text,
   Heading,
   SectionMessage,
-  Table,
-  Row,
-  Cell,
+  DynamicTable,
   Button,
   Tabs,
+  TabList,
   Tab,
+  TabPanel,
   Link,
   Strong,
   Em,
-} from '@forge/ui';
+  Stack,
+} from '@forge/react';
+import { invoke } from '@forge/bridge';
+
+const issueTable = (items, extraCell) => (
+  <DynamicTable
+    head={{
+      cells: [
+        { key: 'key', content: 'Issue' },
+        { key: 'summary', content: 'Summary' },
+        { key: 'score', content: 'Score' },
+        ...(extraCell ? [{ key: 'extra', content: extraCell.head }] : []),
+      ],
+    }}
+    rows={items.map((item) => ({
+      key: item.key,
+      cells: [
+        {
+          key: 'key',
+          content: item.browseUrl ? (
+            <Link href={item.browseUrl}>{item.key}</Link>
+          ) : (
+            <Text>{item.key}</Text>
+          ),
+        },
+        { key: 'summary', content: <Text>{item.summary}</Text> },
+        { key: 'score', content: <Text>{item.score}/100</Text> },
+        ...(extraCell
+          ? [{ key: 'extra', content: <Text>{extraCell.value(item)}</Text> }]
+          : []),
+      ],
+    }))}
+  />
+);
 
 const App = () => {
-  const { platformContext } = useProductContext();
-  const projectKey = platformContext.projectKey;
+  const context = useProductContext();
+  const projectKey =
+    context?.extension?.project?.key || context?.extension?.projectKey || null;
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const load = async () => {
+  const load = useCallback(async () => {
+    if (!projectKey) return;
     setLoading(true);
     setError(null);
     try {
@@ -43,93 +76,72 @@ const App = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [projectKey]);
 
-  useEffect(async () => {
-    await load();
-  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  if (loading && !data) {
-    return (
-      <Fragment>
-        <Text>Loading Triage Board…</Text>
-      </Fragment>
-    );
+  if (!projectKey || (loading && !data)) {
+    return <Text>Loading Triage Board…</Text>;
   }
 
   if (error && !data) {
     return (
-      <Fragment>
+      <Stack space="space.100">
         <SectionMessage title="Triage Board couldn't load" appearance="error">
           <Text>{error}</Text>
         </SectionMessage>
-        <Button text="Retry" onClick={load} />
-      </Fragment>
+        <Button onClick={load}>Retry</Button>
+      </Stack>
     );
   }
 
   const { summary, readyForSprint, needsWorkTop, stale, duplicateGroups } = data;
 
   return (
-    <Fragment>
+    <Stack space="space.150">
       <Heading size="large">Triage Board — {data.projectKey}</Heading>
       <Text>
-        <Strong>{summary.ready} ready</Strong> · {summary.needsWork} need work · {summary.notReady} not ready ·{' '}
-        {summary.stale} stale · {summary.duplicateGroups} duplicate group(s) — out of {data.totalOpen} open issues
+        <Strong>{summary.ready} ready</Strong> · {summary.needsWork} need work ·{' '}
+        {summary.notReady} not ready · {summary.stale} stale · {summary.duplicateGroups}{' '}
+        duplicate group(s) — out of {data.totalOpen} open issues
         {data.capped ? ' (showing first 100)' : ''}.
       </Text>
-      <Button text="Refresh" onClick={load} isDisabled={loading} />
+      <Button onClick={load} isDisabled={loading}>
+        Refresh
+      </Button>
 
-      <Tabs>
-        <Tab label={`Ready for sprint (${summary.ready})`}>
-          <Fragment>
+      <Tabs id="triage-board-tabs">
+        <TabList>
+          <Tab>Ready for sprint ({summary.ready})</Tab>
+          <Tab>Duplicates ({summary.duplicateGroups})</Tab>
+          <Tab>Stale ({summary.stale})</Tab>
+        </TabList>
+
+        <TabPanel>
+          <Stack space="space.150">
             {readyForSprint.length === 0 ? (
-              <Text>No issue is sprint-ready yet. Triage the near-misses below to fill the sprint.</Text>
+              <Text>
+                No issue is sprint-ready yet. Triage the near-misses below to fill the sprint.
+              </Text>
             ) : (
-              <Table>
-                {readyForSprint.map((item) => (
-                  <Row key={item.key}>
-                    <Cell>
-                      <Link href={item.browseUrl}>{item.key}</Link>
-                    </Cell>
-                    <Cell>
-                      <Text>{item.summary}</Text>
-                    </Cell>
-                    <Cell>
-                      <Text>{item.score}/100</Text>
-                    </Cell>
-                  </Row>
-                ))}
-              </Table>
+              issueTable(readyForSprint)
             )}
             <Heading size="small">Near-misses — biggest gap first</Heading>
             {needsWorkTop.length === 0 ? (
               <Text>Nothing in the 50–79 band.</Text>
             ) : (
-              <Table>
-                {needsWorkTop.map((item) => (
-                  <Row key={item.key}>
-                    <Cell>
-                      <Link href={item.browseUrl}>{item.key}</Link>
-                    </Cell>
-                    <Cell>
-                      <Text>{item.summary}</Text>
-                    </Cell>
-                    <Cell>
-                      <Text>{item.score}/100</Text>
-                    </Cell>
-                    <Cell>
-                      <Text>{item.topGap}</Text>
-                    </Cell>
-                  </Row>
-                ))}
-              </Table>
+              issueTable(needsWorkTop, {
+                head: 'Biggest gap',
+                value: (item) => item.topGap,
+              })
             )}
-          </Fragment>
-        </Tab>
+          </Stack>
+        </TabPanel>
 
-        <Tab label={`Duplicates (${summary.duplicateGroups})`}>
-          <Fragment>
+        <TabPanel>
+          <Stack space="space.100">
             {duplicateGroups.length === 0 ? (
               <Text>No duplicate clusters found in this project. 🎉</Text>
             ) : (
@@ -141,47 +153,57 @@ const App = () => {
               ))
             )}
             <Text>
-              <Em>Clusters are found by title + description similarity (≥45%). Open any issue to see its individual matches in the TriagePilot panel.</Em>
+              <Em>
+                Clusters are found by title + description similarity (≥45%). Open any issue to see
+                its individual matches in the TriagePilot panel.
+              </Em>
             </Text>
-          </Fragment>
-        </Tab>
+          </Stack>
+        </TabPanel>
 
-        <Tab label={`Stale (${summary.stale})`}>
-          <Fragment>
+        <TabPanel>
+          <Stack space="space.100">
             {stale.length === 0 ? (
               <Text>Nothing stale — every open issue was touched in the last 30 days.</Text>
             ) : (
-              <Table>
-                {stale.map((item) => (
-                  <Row key={item.key}>
-                    <Cell>
-                      <Text>{item.key}</Text>
-                    </Cell>
-                    <Cell>
-                      <Text>{item.summary}</Text>
-                    </Cell>
-                    <Cell>
-                      <Text>{item.daysSinceUpdate} days untouched</Text>
-                    </Cell>
-                    <Cell>
-                      <Text>{item.severity}</Text>
-                    </Cell>
-                  </Row>
-                ))}
-              </Table>
+              <DynamicTable
+                head={{
+                  cells: [
+                    { key: 'key', content: 'Issue' },
+                    { key: 'summary', content: 'Summary' },
+                    { key: 'days', content: 'Untouched' },
+                    { key: 'severity', content: 'Severity' },
+                  ],
+                }}
+                rows={stale.map((item) => ({
+                  key: item.key,
+                  cells: [
+                    { key: 'key', content: <Text>{item.key}</Text> },
+                    { key: 'summary', content: <Text>{item.summary}</Text> },
+                    {
+                      key: 'days',
+                      content: <Text>{item.daysSinceUpdate} days untouched</Text>,
+                    },
+                    { key: 'severity', content: <Text>{item.severity}</Text> },
+                  ],
+                }))}
+              />
             )}
             <Text>
-              <Em>Stale = open and untouched for 30+ days. Close what is dead, revive what still matters.</Em>
+              <Em>
+                Stale = open and untouched for 30+ days. Close what is dead, revive what still
+                matters.
+              </Em>
             </Text>
-          </Fragment>
-        </Tab>
+          </Stack>
+        </TabPanel>
       </Tabs>
-    </Fragment>
+    </Stack>
   );
 };
 
-export const run = render(
-  <ProjectPage>
+ForgeReconciler.render(
+  <React.StrictMode>
     <App />
-  </ProjectPage>
+  </React.StrictMode>
 );
