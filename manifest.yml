@@ -27,7 +27,8 @@ modules:
   rovo:agent:
     - key: triagepilot-agent
       name: TriagePilot Agent
-      description: A backlog triage copilot for Jira. Scores sprint readiness, finds duplicates, flags stale issues, and checks assignee workload.
+      description: A backlog triage copilot for Jira. Scores sprint readiness, finds
+        duplicates, flags stale issues, and checks assignee workload.
       icon: resource:agent-resources;icons/triagepilot-icon.svg
       prompt: resource:agent-resources;prompts/agent-prompt.txt
       conversationStarters:
@@ -145,20 +146,21 @@ modules:
           title: Label
           type: string
           required: false
-          description: "Label to add (lowercase letters, digits, hyphens; default triage-ready)"
+          description: "Label to add (lowercase letters, digits, hyphens; default
+            triage-ready)"
 
   # --- Backend functions ------------------------------------------------------
   function:
     - key: resolver
-      handler: src/index.handler
+      handler: index.handler
     - key: get-issue-readiness-fn
-      handler: src/index.getIssueReadiness
+      handler: index.getIssueReadiness
     - key: find-duplicates-fn
-      handler: src/index.findDuplicates
+      handler: index.findDuplicates
     - key: list-stale-issues-fn
-      handler: src/index.listStaleIssues
+      handler: index.listStaleIssues
     - key: apply-triage-label-fn
-      handler: src/index.applyTriageLabel
+      handler: index.applyTriageLabel
 
 resources:
   - key: issue-panel
@@ -184,5 +186,4 @@ app:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
-  # Placeholder — `forge register` replaces this with the real app id.
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/18579ef9-04b2-4f3f-81f4-7ee0888a02a0

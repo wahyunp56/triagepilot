@@ -3,7 +3,8 @@
     "@forge/api": "^8.5.0",
     "@forge/bridge": "^7.3.0",
     "@forge/resolver": "^2.0.2",
-    "@forge/ui": "^1.11.4"
+    "@forge/ui": "^1.11.4",
+    "buffer": "^6.0.3"
   },
   "description": "TriagePilot — an AI-agent-powered backlog triage copilot for Jira (Atlassian Codegeist 2026 entry)",
   "engines": {
