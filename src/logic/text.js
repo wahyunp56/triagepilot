@@ -65,6 +65,20 @@ function jaccard(a, b) {
 }
 
 /**
+ * Overlap coefficient: |A ∩ B| / min(|A|, |B|). Unlike Jaccard it does not
+ * punish one text for being much longer than the other — a short duplicate
+ * report ("password reset crashes") contained in a long detailed one still
+ * scores high. Returns 0 when either set is empty.
+ */
+function overlapCoefficient(a, b) {
+  if (!a || !b || a.size === 0 || b.size === 0) return 0;
+  let intersection = 0;
+  for (const token of a) {
+    if (b.has(token)) intersection += 1;
+  }
+  return intersection / Math.min(a.size, b.size);
+}
+/**
  * Extract plain text from a Jira description field.
  * Handles: plain string, Atlassian Document Format (ADF) object, null.
  * @param {string|object|null|undefined} description
@@ -77,14 +91,37 @@ function descriptionToText(description) {
   return '';
 }
 
-/** Recursively pull `text` nodes out of an ADF document. */
+/**
+ * Recursively pull text out of an ADF document.
+ *
+ * Inline nodes (text runs, mentions, emoji, hard breaks) inside a block are
+ * concatenated WITHOUT added spaces: Jira splits a sentence into several
+ * text nodes whenever formatting changes, and joining those with ' ' would
+ * mangle phrases split mid-word ("Acceptance crit" + "eria:"), which broke
+ * acceptance-criteria detection on real issues. Block nodes (paragraphs,
+ * headings, list items, …) are separated by newlines so every paragraph —
+ * including a trailing "Acceptance criteria: …" one — survives extraction.
+ */
+const ADF_BLOCK_TYPES = new Set([
+  'doc', 'blockquote', 'bulletList', 'orderedList',
+  'codeBlock', 'panel', 'table', 'tableRow', 'rule', 'expand',
+  'nestedExpand', 'layoutSection', 'layoutColumn', 'decisionList',
+  'taskList',
+]);
+
 function extractAdfText(node) {
   if (!node || typeof node !== 'object') return '';
   if (typeof node.text === 'string') return node.text;
-  if (Array.isArray(node.content)) {
-    return node.content.map(extractAdfText).filter(Boolean).join(' ');
+  if (node.type === 'hardBreak') return '\n';
+  if (node.type === 'mention' || node.type === 'emoji' || node.type === 'status') {
+    return (node.attrs && (node.attrs.text || node.attrs.shortName)) || '';
   }
-  return '';
+  if (!Array.isArray(node.content)) return '';
+  const parts = node.content.map(extractAdfText);
+  const hasBlockChild = node.content.some(
+    (c) => c && (ADF_BLOCK_TYPES.has(c.type) || c.type === 'paragraph' || c.type === 'heading' || c.type === 'listItem'),
+  );
+  return hasBlockChild ? parts.filter(Boolean).join('\n') : parts.join('');
 }
 
 /** Normalised title used for exact-match detection (lowercase, punctuation stripped). */
@@ -93,4 +130,4 @@ function normaliseTitle(title) {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-module.exports = { tokenize, stem, jaccard, descriptionToText, extractAdfText, normaliseTitle, STOPWORDS };
+module.exports = { tokenize, stem, jaccard, overlapCoefficient, descriptionToText, extractAdfText, normaliseTitle, STOPWORDS };

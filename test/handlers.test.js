@@ -104,8 +104,8 @@ test('action handlers return agent-friendly shapes', async () => {
   try {
     const readiness = await index.getIssueReadiness({ payload: { issueKey: 'PROJ-101' } });
     assert.equal(readiness.score, 100);
-    assert.equal(readiness.factors.length, 9);
-    assert.equal(readiness.factors[0].points, '25/25');
+    assert.equal(readiness.factors.length, 8);
+    assert.equal(readiness.factors[0].points, '30/30');
 
     const dupes = await index.findDuplicates({ payload: { issueKey: 'PROJ-101' } });
     assert.equal(dupes.duplicates.length, 1);

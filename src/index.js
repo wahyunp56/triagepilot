@@ -13,7 +13,7 @@ const Resolver = require('@forge/resolver').default;
 const jira = require('./services/jira');
 const graph = require('./services/teamwork-graph');
 const { scoreReadiness } = require('./logic/readiness');
-const { findDuplicates: findDupes, clusterDuplicates } = require('./logic/duplicates');
+const { findDuplicates: findDupes, clusterDuplicates, DEFAULT_THRESHOLD } = require('./logic/duplicates');
 const { assessStaleness, listStaleIssues: listStale } = require('./logic/stale');
 
 const TRIAGE_LABEL = 'triage-ready';
@@ -196,7 +196,7 @@ async function findDuplicatesAction(req) {
   const payload = req.payload || {};
   const issueKey = cleanIssueKey(payload.issueKey);
   if (!issueKey) throw new Error('findDuplicates: issueKey (e.g. PROJ-123) is required.');
-  const threshold = cleanNumber(payload.threshold, 0.45, 0.1, 1);
+  const threshold = cleanNumber(payload.threshold, DEFAULT_THRESHOLD, 0.1, 1);
   const issue = await jira.fetchIssue(undefined, issueKey);
   const projectKey = (issue.fields && issue.fields.project && issue.fields.project.key) || null;
   if (!projectKey) return { issueKey, duplicates: [], note: 'Issue has no project — cannot search for duplicates.' };

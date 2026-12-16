@@ -18,6 +18,8 @@ const route = apiModule.route;
 // Fields TriagePilot needs for scoring, duplicates, and staleness.
 const ISSUE_FIELDS = [
   'summary',
+  'project', // handlers derive the project key from the fetched issue;
+             // without this field duplicate search silently never ran
   'description',
   'status',
   'assignee',

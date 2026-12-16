@@ -34,7 +34,8 @@ const readyIssue = issue('PROJ-101', {
   description:
     'Users signing in with SSO get stuck in a redirect loop between /login and /dashboard. ' +
     'Acceptance criteria:\n- SSO sign-in lands on /dashboard within 2s\n- No redirect loop for any IdP\n' +
-    '- Existing sessions are not invalidated',
+    '- Existing sessions are not invalidated\n' +
+    'Reported by three enterprise customers this week; affects every IdP we support.',
   status: { name: 'To Do', statusCategory: { key: 'new', name: 'To Do' } },
   assignee: { accountId: 'account:alice', displayName: 'Alice' },
   priority: { name: 'High' },
@@ -48,7 +49,9 @@ const readyIssue = issue('PROJ-101', {
 // Same work, different wording — duplicate of PROJ-101.
 const duplicateIssue = issue('PROJ-102', {
   summary: 'Login redirect loop on SSO sign-in',
-  description: 'SSO sign-in gets stuck in a redirect loop between login and dashboard.',
+  description:
+    'SSO sign-in gets stuck in a redirect loop between login and dashboard. ' +
+    'Started after the IdP metadata refresh; every SSO user is affected.',
   assignee: { accountId: 'account:bob', displayName: 'Bob' },
   priority: { name: 'Medium' },
   updated: daysAgo(3),
@@ -57,7 +60,9 @@ const duplicateIssue = issue('PROJ-102', {
 // Bare-bones feature request — mid score (missing AC, estimate, context).
 const thinIssue = issue('PROJ-103', {
   summary: 'Add dark mode toggle',
-  description: 'Users want a dark mode option.',
+  description:
+    'Users keep asking for a dark mode option for late-night work. The settings page ' +
+    'already has a theme section where the toggle would naturally live.',
   assignee: { accountId: 'account:bob', displayName: 'Bob' },
   priority: { name: 'Low' },
   labels: ['ux'],

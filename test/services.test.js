@@ -142,3 +142,11 @@ test('no assignee short-circuits without calling the graph', async () => {
   assert.equal(result.available, false);
   assert.equal(called, false);
 });
+
+test('ISSUE_FIELDS includes project (handlers derive project key from it)', () => {
+  // Regression: without 'project', getIssueTriage saw projectKey=null and
+  // duplicate search silently never ran in production.
+  assert.ok(jiraService.ISSUE_FIELDS.split(',').includes('project'));
+  assert.ok(jiraService.ISSUE_FIELDS.split(',').includes('description'));
+  assert.ok(jiraService.ISSUE_FIELDS.split(',').includes('labels'));
+});
